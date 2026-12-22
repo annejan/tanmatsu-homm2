@@ -1,0 +1,6 @@
+[submodule "port-kit"]
+	path = port-kit
+	url = https://github.com/annejan/tanmatsu-port-kit
+[submodule "components/fheroes2/fheroes2"]
+	path = components/fheroes2/fheroes2
+	url = https://github.com/ihhub/fheroes2.git
