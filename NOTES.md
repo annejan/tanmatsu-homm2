@@ -18,6 +18,10 @@
 
 - 2026-12-23, build 6: "playing sounds and looks great".
 
+- 2026-12-23: "just publish it"; "i'm away from computer .. you finish PR"; "game is tested no need for
+  final test or whatever". So: repository public, tag v0.1.0, pull request 346 opened and merged, no start
+  of the CI binary on the badge.
+
 ## Questions for the human (open)
 - Not played yet: a fought battle, the castle screen, the power button.
 
@@ -130,6 +134,7 @@
 | 5 | c14a095 | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | Runs. First picture after 4.2 s with 28.2 MB PSRAM free. Intro film 15 pictures/s; menu 40 presents/s, 4.6 ms conversion each (30 % of the picture), 8 ms at 57 %. Music decode 240-400 ms a second. Menu: 16.5 MB free. "game start" had 14.3 MB free, so nothing was trimmed; map loaded: 4.1-4.5 MB free. Internal RAM 36.7 K free, stable. USB mouse works. The game loop returned 22 s after the game start ("The game ended"), cause not known yet: ask the human. The first start of this build reported a crash record (assert on core 1 in IDLE1): probably another kit app's, see the lessons. |
 | 6 | | The game start frees every freeable ICN, whatever is free. Speaker volume 100 at start (was 60: the human heard nothing in build 5; the BSP's scale is decibels and the kit's default is 100). | The bars beside a film are the darkest colour of each palette (they were white in the intro: upstream's search for the darkest colour always gives colour 0). | 637b23f. Runs. Game start: sprites gave back 6554 K, 23.0 MB free; map loaded: 13.2 MB free (build 5: 4.4). The microphone hears 8 to 16 dB more than the silent room. The human: "playing sounds and looks great". Hero screen closed twice: 8.3 and 8.1 MB free, lowest 7.9 MB in 80 s of play; no trim needed. The human quit from the game's menu: "The game ended", launcher. Not tested: a fought battle, the power button. |
 | 7 | | No Editor button in the main menu. | Built (2,786,256 B), not installed. |
+| 0.1.0 | 2185506 | The release build from GitHub Actions (2,623,568 B), tag v0.1.0. In the app repository: Nicolai-Electronics/app-repository pull request 346, merged as cb46bef. | Not installed on the badge (the human: no final test needed). The badge still holds build 6. |
 
 ## Lessons for the skill
 - An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:

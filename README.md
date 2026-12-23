@@ -4,6 +4,9 @@
 Might and Magic II, on the [Tanmatsu](https://tanmatsu.cloud) badge
 (ESP32-P4, 800x480, no GPU).
 
+In the Tanmatsu app repository as "Heroes of Might and Magic II"
+(`com.annejan.fheroes2`).
+
 **Status (0.1.0):** it plays on the badge with picture, sound, music and
 a USB mouse: the intro film, the menus, a standard game on a map, the hero
 screen, and the way back to the launcher from the game's own Quit. The menu
