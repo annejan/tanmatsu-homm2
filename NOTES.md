@@ -135,6 +135,7 @@
 | 6 | | The game start frees every freeable ICN, whatever is free. Speaker volume 100 at start (was 60: the human heard nothing in build 5; the BSP's scale is decibels and the kit's default is 100). | The bars beside a film are the darkest colour of each palette (they were white in the intro: upstream's search for the darkest colour always gives colour 0). | 637b23f. Runs. Game start: sprites gave back 6554 K, 23.0 MB free; map loaded: 13.2 MB free (build 5: 4.4). The microphone hears 8 to 16 dB more than the silent room. The human: "playing sounds and looks great". Hero screen closed twice: 8.3 and 8.1 MB free, lowest 7.9 MB in 80 s of play; no trim needed. The human quit from the game's menu: "The game ended", launcher. Not tested: a fought battle, the power button. |
 | 7 | | No Editor button in the main menu. | Built (2,786,256 B), not installed. |
 | 0.1.0 | 2185506 | The release build from GitHub Actions (2,623,568 B), tag v0.1.0. In the app repository: Nicolai-Electronics/app-repository pull request 346, merged as cb46bef. | Not installed on the badge (the human: no final test needed). The badge still holds build 6. |
+| 8 | | Port kit 8a93df8: a crash record carries the app's identity, so this app drops another app's record (the build 5 report). No other change. | Built, not installed, not pushed. For the next version. |
 
 ## Lessons for the skill
 - An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:
