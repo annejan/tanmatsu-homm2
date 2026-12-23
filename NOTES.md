@@ -17,10 +17,16 @@
   Kit: annejan/tanmatsu-port-kit 2dd8dd4.
 - Slug `com.annejan.fheroes2`, release macro `FH2_RELEASE`, port file prefix `fh_`.
 - Data: GOG Gold (with The Price of Loyalty), extracted with innoextract: `DATA/HEROES2.AGG` 43.4 MB,
-  `HEROES2X.AGG` 2.6 MB, `*.SMK`, `MAPS/` 31 MB, `MUSIC/homm2_NN.ogg` 40 files, 57 MB.
+  `HEROES2X.AGG` 2.6 MB, `*.SMK`, `MAPS/` 31 MB, `MUSIC/homm2_NN.ogg` 42 files (44.1 kHz stereo), 57 MB.
 - Data folder on the card: `/sd/fheroes2` with `data/`, `maps/`, `music/`; fheroes2's own
   `files/data/resurrection.h2d` from the repository goes there too.
 - NVS: never erase. Volume starts at 60.
+- Audio (reader report `2-audio.md`): `src/engine/audio.cpp` is left out and `port/` implements `audio.h`
+  (17 functions) on our own mixer: 32 channels, mono 22050 Hz 8-bit effects plus the SMK track formats,
+  angle and distance panning. Music is the GOG OGG set through stb_vorbis; the names match the engine's
+  `DOS_VERSION` scheme (`mus.cpp:120-126`). No MIDI. Mixer from tanmatsu-themehospital `thsdl_mixer.c` (MIT)
+  and `tpk_audio` (BSD-2-Clause): no GPL-3.0 sibling file, so the app stays GPL-2.0-or-later.
+  Not measured: Vorbis decode cost at 44.1 kHz. Fallback: re-encode to 22050 Hz.
 
 ## Fit check (host, 2026-12-23)
 - Code: native x86-64 MinSizeRel, everything in: text 3,564,980, data 7,140, bss 296,368. The app limit is
