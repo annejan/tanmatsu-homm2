@@ -118,7 +118,8 @@
 | 2 | (not committed) | `SPIRAM_MALLOC_ALWAYSINTERNAL` back to 512: a wrong guess. | The same assert. |
 | 3 | (not committed) | A probe around `xTaskCreatePinnedToCore`. | After `ipc0` was made, every heap read 0 bytes free: the heap's own data was overwritten. Cause: 2896 bytes of thread-local data (`thread_local std::random_device` in `rand.cpp` is 2500), which ESP-IDF copies onto each new task's stack, also the 1 KB system tasks. |
 | 4 | (not committed) | `rand.cpp` built from a copy with a `static` random device: 384 bytes of thread-local data. | Boots: SD log, first cfg written, "fheroes2 engine, version: 1.1.18". Then `Load access fault` in `fh-game`: `directory_iterator::operator++` frees its `shared_ptr`, `pthread_mutex_destroy` on a bad mutex. Cause: `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (port-game `toolchain.md:139` says so). |
-| 5 | | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | |
+| 5 | c14a095 | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | Runs. First picture after 4.2 s with 28.2 MB PSRAM free. Intro film 15 pictures/s; menu 40 presents/s, 4.6 ms conversion each (30 % of the picture), 8 ms at 57 %. Music decode 240-400 ms a second. Menu: 16.5 MB free. "game start" had 14.3 MB free, so nothing was trimmed; map loaded: 4.1-4.5 MB free. Internal RAM 36.7 K free, stable. USB mouse works. The game loop returned 22 s after the game start ("The game ended"), cause not known yet: ask the human. The first start of this build left a crash record (assert on core 1 in IDLE1) that the console capture missed; the second start ran. |
+| 6 | | The game start frees every freeable ICN, whatever is free. | |
 
 ## Lessons for the skill
 - An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:

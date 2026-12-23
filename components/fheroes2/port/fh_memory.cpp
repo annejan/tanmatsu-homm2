@@ -69,8 +69,12 @@ int wrapHeroDialog( Heroes * hero, const bool readonly, const bool fade, const b
 
 fheroes2::GameMode wrapStartGame()
 {
-    // The menus' backgrounds are 6.5 MB that the game does not show.
-    makeRoom( "game start", roomForBattle );
+    // The menus' pictures are 6.5 MB and more that the game does not show.
+    // All of them go, whatever is free: build 5 had 14.3 MB free here, kept
+    // them, and had 4.4 MB left with the map loaded.
+    const size_t freed = fh_assets_trim( SIZE_MAX );
+    ESP_LOGI( TAG, "game start: sprites gave back %u K, PSRAM %u K free", (unsigned)( freed / 1024 ),
+              (unsigned)( heap_caps_get_free_size( MALLOC_CAP_SPIRAM ) / 1024 ) );
     return realStartGame();
 }
 
