@@ -39,6 +39,7 @@ set(patched
     engine/rand.cpp
     fheroes2/game/game_assets.cpp
     fheroes2/game/game_init.cpp
+    fheroes2/game/game_mainmenu.cpp
     fheroes2/game/game_video.cpp
     fheroes2/gui/ui_keyboard.cpp
     fheroes2/gui/ui_tool.cpp
@@ -163,6 +164,12 @@ fh_patch(fheroes2/game/game_video.cpp
                                 fheroes2::Fill( display, fhRight, videoRoi.y, display.width() - fhRight, videoRoi.height, fhDarkest )@SEMI@
                             }
                             screenRestorer.changePalette( currPalette.data() )@SEMI@"
+)
+# No editor in this build (port/fh_stubs.cpp): no Editor button in the main
+# menu. In this function the flag is used for that button only.
+fh_patch(fheroes2/game/game_mainmenu.cpp
+    "    const bool isPOLPresent = conf.isPriceOfLoyaltySupported()@SEMI@"
+    "    const bool isPOLPresent = false@SEMI@"
 )
 # Missing data: the catch block that showed upstream's picture never runs
 # (port/fh_noexcept.h), so its "throw@SEMI@" has nothing to throw again.

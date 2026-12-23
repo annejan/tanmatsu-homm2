@@ -78,7 +78,7 @@
     becomes `strtoll` (it throws on an empty text), and one `throw;`.
   - `port/fh_tanmatsu.cpp` has upstream's `main()` sequence, without the catch blocks; `fheroes2.cpp` is out.
   - No map editor (`src/fheroes2/editor`, 300 KB): `port/fh_stubs.cpp` sends its menu modes to the main menu.
-    The main menu still shows the Editor button. Open: hide it.
+    The main menu has no Editor button (a changed copy of `game_mainmenu.cpp`); not seen on the badge yet.
   - `-DNDEBUG` for the engine, as upstream's release build.
   Result: 2,777,680 B, 499 KB free. An overlay on the card is not needed.
 - Memory (reader report `4-memory.md`): 84 % of the heap is the sprite cache in `game_assets.cpp`: a whole
@@ -127,8 +127,9 @@
 | 2 | (not committed) | `SPIRAM_MALLOC_ALWAYSINTERNAL` back to 512: a wrong guess. | The same assert. |
 | 3 | (not committed) | A probe around `xTaskCreatePinnedToCore`. | After `ipc0` was made, every heap read 0 bytes free: the heap's own data was overwritten. Cause: 2896 bytes of thread-local data (`thread_local std::random_device` in `rand.cpp` is 2500), which ESP-IDF copies onto each new task's stack, also the 1 KB system tasks. |
 | 4 | (not committed) | `rand.cpp` built from a copy with a `static` random device: 384 bytes of thread-local data. | Boots: SD log, first cfg written, "fheroes2 engine, version: 1.1.18". Then `Load access fault` in `fh-game`: `directory_iterator::operator++` frees its `shared_ptr`, `pthread_mutex_destroy` on a bad mutex. Cause: `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (port-game `toolchain.md:139` says so). |
-| 5 | c14a095 | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | Runs. First picture after 4.2 s with 28.2 MB PSRAM free. Intro film 15 pictures/s; menu 40 presents/s, 4.6 ms conversion each (30 % of the picture), 8 ms at 57 %. Music decode 240-400 ms a second. Menu: 16.5 MB free. "game start" had 14.3 MB free, so nothing was trimmed; map loaded: 4.1-4.5 MB free. Internal RAM 36.7 K free, stable. USB mouse works. The game loop returned 22 s after the game start ("The game ended"), cause not known yet: ask the human. The first start of this build left a crash record (assert on core 1 in IDLE1) that the console capture missed; the second start ran. |
+| 5 | c14a095 | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | Runs. First picture after 4.2 s with 28.2 MB PSRAM free. Intro film 15 pictures/s; menu 40 presents/s, 4.6 ms conversion each (30 % of the picture), 8 ms at 57 %. Music decode 240-400 ms a second. Menu: 16.5 MB free. "game start" had 14.3 MB free, so nothing was trimmed; map loaded: 4.1-4.5 MB free. Internal RAM 36.7 K free, stable. USB mouse works. The game loop returned 22 s after the game start ("The game ended"), cause not known yet: ask the human. The first start of this build reported a crash record (assert on core 1 in IDLE1): probably another kit app's, see the lessons. |
 | 6 | | The game start frees every freeable ICN, whatever is free. Speaker volume 100 at start (was 60: the human heard nothing in build 5; the BSP's scale is decibels and the kit's default is 100). | The bars beside a film are the darkest colour of each palette (they were white in the intro: upstream's search for the darkest colour always gives colour 0). | 637b23f. Runs. Game start: sprites gave back 6554 K, 23.0 MB free; map loaded: 13.2 MB free (build 5: 4.4). The microphone hears 8 to 16 dB more than the silent room. The human: "playing sounds and looks great". Hero screen closed twice: 8.3 and 8.1 MB free, lowest 7.9 MB in 80 s of play; no trim needed. The human quit from the game's menu: "The game ended", launcher. Not tested: a fought battle, the power button. |
+| 7 | | No Editor button in the main menu. | Built (2,786,256 B), not installed. |
 
 ## Lessons for the skill
 - An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:
@@ -156,6 +157,17 @@
 - To read an app's first console lines: start a read loop on the P4's tty before `app_start`; the tty goes
   away and comes back at the start, and `console_read` after the start misses the boot. Source: this port,
   builds 1 to 4; `tools/p4capture.py`. Badge: yes. Belongs: tanmatsu skill, references/serial.md.
+- `tpk_crashlog` keeps its record in RTC memory without the app's identity (`src/tpk_crashlog.c`,
+  `RTC_NOINIT_ATTR crash_record_t record`). On a shared badge an app reports the crash of another kit app
+  that ran before it: build 5's first start reported an assert on core 1 in `IDLE1` that no run of this app
+  made (the Master of Orion session had its first boot in between; my reading, not proved). The record
+  should hold the ELF's SHA-256 prefix and be dropped when it is another app's. Source: this port, build 5.
+  Badge: yes. Belongs: tanmatsu-port-kit `tpk_crashlog`; diagnostics.md; shared-badge.md.
+- fheroes2 at 800x480: the film player's bars are colour 0 of the film's palette (upstream's "darkest
+  colour" search compares the wrong way, `game_video.cpp:212`). A PC redraws only the film's rectangle; a
+  shim that converts the whole picture on a palette change shows white bars. Source:
+  `components/fheroes2/CMakeLists.txt`, the `game_video.cpp` patch. Badge: yes (build 5 seen, build 6 fixed
+  as built; the human has not confirmed the bars). Belongs: symptoms/5-picture.md.
 - On a host with sdl2-compat, whole-process heap of an SDL2 game is about 40 MB too high (SDL3, X11): count
   only allocations whose near callers are in the game binary. Source: `tools/host/gamemalloc.c`, this port's
   fit check. Badge: no. Belongs: choosing.md, "Build natively first", step 4.
