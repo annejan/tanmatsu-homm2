@@ -79,6 +79,10 @@
   picture, not freed memory; `loadICN()` fills the same objects at the next `getImage()`.
   Not freed: pictures the engine draws itself (4.6 MB on the map), ones with text, `ADVBTNS`/`ADVEBTNS`
   (`Interface::ControlPanel` keeps references), tiles (1.8 MB).
+  Host test (same patch, x86-64, every point frees everything it may): game start freed 6.4 MB, hero screen
+  closed 8.3 MB, castle closed 4.6 MB, battle start 3.5 MB, battle end 2.0 MB; every screen drew complete
+  afterwards (map, hero, castle, quick battle result). Scratchpad `tools/hostpatch.py`. A fought battle and
+  the AI turn were not tested.
   Not done yet: MINIMON copies (1.5 MB), the WAV cache, a trim point inside a long battle.
   `rgbToId` (262 KB of .bss, `image.cpp`) is in PSRAM (`linker.lf`; checked in the map).
 
