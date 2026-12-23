@@ -5,9 +5,12 @@
   `~/Downloads/setup_heroes_of_might_and_magic_2_gold_1.01_(2.1)_(33438).exe` in the empty
   `tanmatsu-homm2`; "Good going" during the fit check. No other instruction yet.
 
+- 2026-12-23: "card is in SD": the card was in this PC's reader. `/fheroes2` copied onto it (210 files,
+  175 MB, checksums verified), unmounted; the human put it back in the badge (seen with `fs_list`).
+
 ## Questions for the human (open)
-- Is the badge free, and which sessions share it? (tanmatsu-julius started the same day.)
-- Can the SD card go in a card reader? The data is about 135 MB (DATA 50, MAPS 31, MUSIC 57).
+- Which two apps may go from AppFS? 6 pages of 64K free, the app needs 43. Asked 2026-12-23; suggested
+  `nl.ranzbak.c64` (19) and `com.annejan.nurdandnew2026` (18). No answer yet. Do not delete without one.
 
 ## Decisions
 - Engine: ihhub/fheroes2 89bd46b (1.1.18 + 37), an unchanged submodule at `components/fheroes2/fheroes2`.
@@ -103,7 +106,10 @@
 - heaptrack and valgrind massif write nothing in this sandbox.
 
 ## Badge protocol
-- `badge_claim` with `sd_folders: ["fheroes2"]`, `appfs_install`, `badge_release`. Ask before each.
+- `badge_claim` with `sd_folders: ["/sd/fheroes2"]`, `appfs_install`, `badge_release`. The claim queues.
+- Sessions that share the badge (broker session "Tanmatsu", 2026-12-23): tanmatsu-julius (Caesar III),
+  tanmatsu-mor (Master of Orion), Fold and Shatter (`~/Projects/one-take-badge`), this one.
+- AppFS is full: `appfs_list` before an install; another session's app goes only on the human's word.
 
 ## Builds
 | # | Commit | What changed | Result |
