@@ -1,0 +1,53 @@
+Heroes of Might and Magic II (fheroes2) for Tanmatsu
+====================================================
+
+This app is built from fheroes2 (https://github.com/ihhub/fheroes2), a free
+recreation of the game engine of Heroes of Might and Magic II (New World
+Computing, 1996). It needs the data of the original game, which is not part
+of this app. The parts have these licences. LICENSES/ has every licence
+text; REUSE.toml and the SPDX header of each source file say which file is
+under which.
+
+The app as a whole is under the GNU General Public License, version 2 or
+later (LICENSES/GPL-2.0-or-later.txt), because fheroes2 is. Each part keeps
+its own licence. All of them allow this combination.
+
+1. fheroes2 (components/fheroes2/fheroes2, a git submodule) is copyright
+   the fheroes2 team and the Free Heroes2 Engine team, under the GNU General
+   Public License, version 2 or later (the header of each file). With it
+   comes:
+   - libsmacker (src/thirdparty/libsmacker), copyright (C) 2012-2020 Greg
+     Kennedy, under the GNU Lesser General Public License, version 2.1 or
+     later.
+   The file files/data/resurrection.h2d that the app repository package
+   brings along is part of fheroes2: its art is under the Creative Commons
+   Attribution-ShareAlike 4.0 licence (fheroes2's LICENSE-ART).
+
+2. SDL 2.32.10 (components/fheroes2/SDL, a git submodule) is copyright (C)
+   1997-2025 Sam Lantinga, under the zlib licence. The app uses its header
+   files only.
+
+3. zlib 1.2.13 (components/fheroes2/zlib, a git submodule) is copyright
+   (C) 1995-2022 Jean-loup Gailly and Mark Adler, under the zlib licence.
+
+4. stb_vorbis (components/fheroes2/stb, a git submodule) is by Sean
+   Barrett, in the public domain or under the MIT licence, as the user
+   chooses. This app uses it under the MIT licence.
+
+5. tanmatsu-port-kit (port-kit, a git submodule) is copyright (c) 2026
+   Anne Jan Brouwer. The SPDX header of each of its files gives the
+   licence: MIT, BSD-2-Clause, or Unlicense OR CC0-1.0.
+
+6. The Tanmatsu port (main, components/fheroes2/port, the build files and
+   tools) is copyright (c) 2026 Anne Jan Brouwer. The SPDX header of each
+   file gives its licence:
+   - GPL-2.0-or-later: the sound (port/fh_audio.cpp), the start-up glue
+     (port/fh_tanmatsu.cpp, port/fh_tanmatsu.h), main/main.c and the build
+     files of the engine component.
+   - MIT: the SDL 2 layer (port/sdl2_*.c, port/sdl2_tanmatsu.h,
+     port/usb_mouse.c, port/usb_mouse.h), from tanmatsu-fallout, and the
+     tools.
+   - CC0-1.0: the Makefile, the top CMakeLists.txt and main/idf_component.yml.
+
+Heroes of Might and Magic is a trademark of Ubisoft Entertainment. This
+port is not made, endorsed or supported by Ubisoft or by the fheroes2 team.

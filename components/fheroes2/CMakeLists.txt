@@ -1,51 +1,85 @@
 # SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
-# Julius, the open-source engine for Caesar III, as an ESP-IDF component.
+# fheroes2, the open-source engine for Heroes of Might and Magic II, as an
+# ESP-IDF component.
 #
-# julius/ is the unchanged upstream (a git submodule). Everything of it
-# builds except:
-#  - src/platform/: the SDL layer. port/ has its functions.
-#  - graphics/screenshot.c (libpng) and core/backtrace.c (execinfo.h).
-#  - the four files that patch_engine.py copies with changes, for 16-bit
-#    pixels (port/jl_pixel.h).
+# fheroes2/ is the unchanged upstream (a git submodule). Everything of
+# src/engine and src/fheroes2 builds except:
+#  - src/engine/audio.cpp: SDL_mixer. port/fh_audio.cpp has its functions.
+#  - src/fheroes2/game/fheroes2.cpp: main(), which catches what the engine
+#    throws. port/fh_tanmatsu.cpp has the same start-up, without.
+#  - src/fheroes2/editor: the map editor, 300 KB that the app has no room
+#    for. port/fh_stubs.cpp has its two entry points.
+#  - three files that are built from changed copies (the patch list below).
+# The engine builds without C++ exceptions: port/fh_noexcept.h.
+# SDL/ (2.32.10, unchanged) gives the headers only; port/sdl2_*.c have the
+# SDL calls that the engine makes. zlib/ is the unchanged zlib 1.2.13, stb/
+# gives stb_vorbis for the music.
 
-set(JL_DIR ${CMAKE_CURRENT_LIST_DIR}/julius)
-set(JL_SRC ${JL_DIR}/src)
-set(JL_GEN ${CMAKE_CURRENT_BINARY_DIR}/generated)
+set(FH_DIR ${CMAKE_CURRENT_LIST_DIR}/fheroes2)
+set(FH_SRC ${FH_DIR}/src)
+set(SDL ${CMAKE_CURRENT_LIST_DIR}/SDL)
+set(ZLIB ${CMAKE_CURRENT_LIST_DIR}/zlib)
+set(STB ${CMAKE_CURRENT_LIST_DIR}/stb)
 
-if(NOT EXISTS ${JL_SRC}/game/game.c)
-    message(FATAL_ERROR "components/julius/julius is empty: git submodule update --init")
+if(NOT EXISTS ${FH_SRC}/engine/screen.cpp OR NOT EXISTS ${SDL}/include/SDL.h OR NOT EXISTS ${ZLIB}/zlib.h)
+    message(FATAL_ERROR "fheroes2, SDL or zlib is missing. Run: git submodule update --init")
 endif()
 
-file(GLOB_RECURSE engine_srcs ${JL_SRC}/*.c)
-list(FILTER engine_srcs EXCLUDE REGEX "/src/platform/")
-list(REMOVE_ITEM engine_srcs ${JL_SRC}/graphics/screenshot.c ${JL_SRC}/core/backtrace.c)
+file(GLOB engine_srcs ${FH_SRC}/engine/*.cpp)
+list(REMOVE_ITEM engine_srcs ${FH_SRC}/engine/audio.cpp)
+file(GLOB_RECURSE game_srcs ${FH_SRC}/fheroes2/*.cpp)
+list(FILTER game_srcs EXCLUDE REGEX "/src/fheroes2/editor/")
+list(REMOVE_ITEM game_srcs ${FH_SRC}/fheroes2/game/fheroes2.cpp)
 
-set(patched core/image.c graphics/graphics.c graphics/image.c graphics/video.c)
+# The files that are built from a changed copy.
+set(FH_GEN ${CMAKE_CURRENT_BINARY_DIR}/generated)
+set(patched
+    fheroes2/game/game_init.cpp
+    fheroes2/gui/ui_keyboard.cpp
+    fheroes2/gui/ui_tool.cpp
+)
 set(patched_srcs)
 foreach(rel ${patched})
-    if(NOT EXISTS ${JL_SRC}/${rel})
+    if(NOT EXISTS ${FH_SRC}/${rel})
         message(FATAL_ERROR "${rel} is gone upstream")
     endif()
-    list(REMOVE_ITEM engine_srcs ${JL_SRC}/${rel})
-    list(APPEND patched_srcs ${JL_GEN}/${rel})
+    list(REMOVE_ITEM game_srcs ${FH_SRC}/${rel})
+    list(APPEND patched_srcs ${FH_GEN}/${rel})
+endforeach()
+set(fh_srcs ${engine_srcs} ${game_srcs} ${patched_srcs})
+file(GLOB_RECURSE fh_dirs LIST_DIRECTORIES true ${FH_SRC}/fheroes2/*)
+set(fh_incs ${FH_SRC}/engine)
+foreach(d ${fh_dirs})
+    if(IS_DIRECTORY ${d})
+        list(APPEND fh_incs ${d})
+    endif()
 endforeach()
 
+set(lib_srcs
+    ${FH_SRC}/thirdparty/libsmacker/smacker.c
+    ${ZLIB}/adler32.c ${ZLIB}/compress.c ${ZLIB}/crc32.c ${ZLIB}/deflate.c
+    ${ZLIB}/inffast.c ${ZLIB}/inflate.c ${ZLIB}/inftrees.c
+    ${ZLIB}/trees.c ${ZLIB}/uncompr.c ${ZLIB}/zutil.c
+    ${STB}/stb_vorbis.c
+)
+
 set(port_srcs
-    port/jl_files.c
-    port/jl_game.c
-    port/jl_input.c
-    port/jl_sound.c
-    port/jl_stubs.c
-    port/jl_tanmatsu.c
+    port/fh_audio.cpp
+    port/fh_stubs.cpp
+    port/fh_tanmatsu.cpp
+    port/sdl2_core.c
+    port/sdl2_events.c
+    port/sdl2_video.c
+    port/usb_mouse.c
 )
 
 idf_component_register(
-    SRCS ${engine_srcs} ${patched_srcs} ${port_srcs}
+    SRCS ${fh_srcs} ${lib_srcs} ${port_srcs}
     INCLUDE_DIRS port
-    PRIV_INCLUDE_DIRS ${JL_SRC}
-    PRIV_REQUIRES esp_timer esp_app_format esp_pm badge-bsp
+    PRIV_INCLUDE_DIRS ${fh_incs} ${FH_SRC}/thirdparty/libsmacker ${SDL}/include ${ZLIB} ${STB}
+    PRIV_REQUIRES esp_timer esp_app_format esp_pm pthread badge-bsp
                   tpk_display tpk_audio tpk_sdlog tpk_crashlog tpk_badge_hid tpk_profiler
     LDFRAGMENTS linker.lf
 )
@@ -55,45 +89,110 @@ if(CMAKE_BUILD_EARLY_EXPANSION)
     return()
 endif()
 
-# The changed copies, made again when the table or upstream changes.
-idf_build_get_property(python PYTHON)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${CMAKE_CURRENT_LIST_DIR}/patch_engine.py)
-foreach(rel ${patched})
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${JL_SRC}/${rel})
-endforeach()
-execute_process(
-    COMMAND ${python} ${CMAKE_CURRENT_LIST_DIR}/patch_engine.py ${JL_SRC} ${JL_GEN}
-    RESULT_VARIABLE patch_result
-    OUTPUT_VARIABLE patch_output
+# The changed copies. Each change must match exactly once: after a
+# submodule update that moves the text, the configure step stops here.
+function(fh_patch rel)
+    file(READ ${FH_SRC}/${rel} text)
+    set(args ${ARGN})
+    while(args)
+        list(POP_FRONT args old new)
+        string(REPLACE "@SEMI@" ";" old "${old}")
+        string(REPLACE "@SEMI@" ";" new "${new}")
+        string(FIND "${text}" "${old}" first)
+        string(FIND "${text}" "${old}" last REVERSE)
+        if(first EQUAL -1 OR NOT first EQUAL last)
+            message(FATAL_ERROR "${rel}: the text to change is not there exactly once: ${old}")
+        endif()
+        string(REPLACE "${old}" "${new}" text "${text}")
+    endwhile()
+    # Only when it differs: an unchanged copy is not compiled again.
+    set(out ${FH_GEN}/${rel})
+    if(EXISTS ${out})
+        file(READ ${out} have)
+    else()
+        set(have "")
+    endif()
+    if(NOT "${have}" STREQUAL "${text}")
+        file(WRITE ${out} "${text}")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${FH_SRC}/${rel})
+endfunction()
+
+# Missing data: the catch block that showed upstream's picture never runs
+# (port/fh_noexcept.h), so its "throw@SEMI@" has nothing to throw again.
+fh_patch(fheroes2/game/game_init.cpp
+    "                showMissingAssetsImage()@SEMI@
+
+                throw@SEMI@"
+    "                showMissingAssetsImage()@SEMI@
+
+                std::terminate()@SEMI@"
 )
-if(NOT patch_result EQUAL 0)
-    message(FATAL_ERROR "patch_engine.py failed")
-endif()
-# The table and this list must name the same files.
-string(REPLACE "\n" ";" patch_output "${patch_output}")
-list(REMOVE_ITEM patch_output "")
-list(SORT patch_output)
-if(NOT "${patch_output}" STREQUAL "${patched}")
-    message(FATAL_ERROR "patch_engine.py made ${patch_output}, the build takes ${patched}")
-endif()
+# A number typed into a dialog: std::stoi() throws for an empty text and for
+# a number that is too large, and the engine catches that. strtoll() tells
+# the same without throwing.
+fh_patch(fheroes2/gui/ui_keyboard.cpp
+    "                    const int32_t intValue = std::stoi( strValue )@SEMI@"
+    "                    char * fhEnd = nullptr@SEMI@
+                    const long long fhValue = strtoll( strValue.c_str(), &fhEnd, 10 )@SEMI@
+                    if ( fhEnd == strValue.c_str() ) {
+                        handleInvalidValue()@SEMI@
+                        break@SEMI@
+                    }
+                    if ( fhValue < INT32_MIN || fhValue > INT32_MAX ) {
+                        handleOutOfRange()@SEMI@
+                        break@SEMI@
+                    }
+                    const int32_t intValue = static_cast<int32_t>( fhValue )@SEMI@"
+)
+fh_patch(fheroes2/gui/ui_tool.cpp
+    "                    return std::stoi( valueBuf )@SEMI@"
+    "                    char * fhEnd = nullptr@SEMI@
+                    const long long fhValue = strtoll( valueBuf.c_str(), &fhEnd, 10 )@SEMI@
+                    if ( fhEnd == valueBuf.c_str() || fhValue < INT32_MIN || fhValue > INT32_MAX ) {
+                        return {}@SEMI@
+                    }
+                    return static_cast<int32_t>( fhValue )@SEMI@"
+)
 foreach(rel ${patched})
     # A copy no longer finds the headers next to the original.
-    get_filename_component(dir ${JL_SRC}/${rel} DIRECTORY)
-    set_source_files_properties(${JL_GEN}/${rel} PROPERTIES COMPILE_OPTIONS
-        "-iquote;${dir};-include;${CMAKE_CURRENT_LIST_DIR}/port/jl_pixel.h")
+    get_filename_component(dir ${FH_SRC}/${rel} DIRECTORY)
+    set_property(SOURCE ${FH_GEN}/${rel} APPEND PROPERTY COMPILE_OPTIONS -iquote ${dir})
 endforeach()
 
-# Upstream builds as C99 with its own warnings on; here they are noise.
-set_source_files_properties(${engine_srcs} ${patched_srcs} PROPERTIES COMPILE_FLAGS "-w -std=gnu99 -O2")
+# No C++ exceptions in the engine: see port/fh_noexcept.h.
+set_property(SOURCE ${fh_srcs} port/fh_stubs.cpp port/fh_tanmatsu.cpp APPEND PROPERTY COMPILE_OPTIONS
+    -include ${CMAKE_CURRENT_LIST_DIR}/port/fh_noexcept.h)
 
-# The version that the main menu shows: upstream's CMake generates it.
-execute_process(
-    COMMAND git -C ${JL_DIR} rev-parse --short HEAD
-    OUTPUT_VARIABLE jl_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET
+# Upstream's code is not ours to fix: no warnings for it. Small code first:
+# the app must stay under 50 AppFS pages (3200 KB).
+set_property(SOURCE ${fh_srcs} APPEND PROPERTY COMPILE_OPTIONS -w -std=gnu++17 -Os)
+set_property(SOURCE ${lib_srcs} APPEND PROPERTY COMPILE_OPTIONS -w -O2)
+# The drawing primitives are the hot code.
+set_property(SOURCE ${FH_SRC}/engine/image.cpp ${FH_SRC}/engine/image_palette.cpp
+    APPEND PROPERTY COMPILE_OPTIONS -O2)
+set_property(SOURCE port/fh_audio.cpp port/fh_stubs.cpp port/fh_tanmatsu.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+set_property(SOURCE ${port_srcs} APPEND PROPERTY COMPILE_OPTIONS -O2)
+
+# int32_t is long on this compiler and int in SDL's prototypes: the same
+# size, another name (SDL_GetWindowPosition() and SDL_GetWindowSize()).
+set_property(SOURCE ${FH_SRC}/engine/screen.cpp APPEND PROPERTY COMPILE_OPTIONS -fpermissive)
+
+# The game's folder on the card (system/settings.cpp, GetRootDirs()).
+set_property(SOURCE ${fh_srcs} APPEND PROPERTY COMPILE_DEFINITIONS
+    FHEROES2_DATA=/sd/fheroes2
+    # shared_ptr with atomic counts, not a mutex each (tanmatsu-xcom).
+    _GLIBCXX_HAVE_ATOMIC_LOCK_POLICY
 )
-target_compile_definitions(${COMPONENT_LIB} PRIVATE "JULIUS_VERSION=\"1.8.0-${jl_commit} Tanmatsu\"")
+# Only the decoder that reads a file: no push API.
+set_property(SOURCE ${STB}/stb_vorbis.c APPEND PROPERTY COMPILE_DEFINITIONS STB_VORBIS_NO_PUSHDATA_API)
 
-if(JULIUS_RELEASE)
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE JULIUS_RELEASE=1)
+# opendir("/") opens the card; exit() goes back to the launcher
+# (port/fh_tanmatsu.cpp).
+foreach(sym opendir exit)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${sym}")
+endforeach()
+
+if(FH2_RELEASE)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE FH2_RELEASE=1)
 endif()

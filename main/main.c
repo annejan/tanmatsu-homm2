@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: GPL-2.0-or-later
 //
-// Caesar III (Julius) for the Tanmatsu: brings up the badge, reports a
-// crash of the previous run, finds the game data on the SD card and hands
-// over to the game (components/julius). From tanmatsu-dethrace's main.c
-// (e25862f).
+// Heroes of Might and Magic II (fheroes2) for the Tanmatsu: brings up the
+// badge, reports a crash of the previous run, finds the game data on the SD
+// card and hands over to the game (components/fheroes2). From
+// tanmatsu-julius's main.c (60906bb), which is tanmatsu-dethrace's (e25862f).
 //
 // The order is the port kit's (examples/minimal/main/main.c): the crash
 // record first, then the SD log, the build stamp and the report. A run after
@@ -25,7 +25,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "jl_tanmatsu.h"
+#include "fh_tanmatsu.h"
 #include "nvs_flash.h"
 #include "pax_fonts.h"
 #include "pax_gfx.h"
@@ -59,7 +59,7 @@ static bool screen_begin(pax_buf_t* fb, size_t* h_res, size_t* v_res) {
             break;
     }
     pax_background(fb, 0xFF000000);
-    pax_draw_text(fb, 0xFFD0A040, pax_font_sky_mono, 24, 48, 40, "Caesar III (Julius)");
+    pax_draw_text(fb, 0xFFD0A040, pax_font_sky_mono, 24, 48, 40, "Heroes of Might and Magic II (fheroes2)");
     return true;
 }
 
@@ -107,7 +107,7 @@ static void fatal_message(const char* message) {
 static esp_err_t mount_sd_card(void) {
     esp_err_t err = ESP_FAIL;
     for (int attempt = 0; attempt < 3; attempt++) {
-        err = bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, JL_SD_MOUNT);
+        err = bsp_storage_mount(BSP_STORAGE_TYPE_SDCARD, FH_SD_MOUNT);
         if (err == ESP_OK) {
             return ESP_OK;
         }
@@ -146,15 +146,14 @@ void app_main(void) {
         if (crashed) {
             bsp_device_restart_to_launcher();
         }
-        fatal_message("No SD card found.\n\nCopy the files of Caesar III to the folder\n" JL_FOLDER
-                      " on the SD card.");
+        fatal_message("No SD card found.\n\nCopy the folders DATA, MAPS and MUSIC of\nHeroes of Might and Magic II to the folder\n" FH_FOLDER " on the SD card.");
         return;
     }
 
-    mkdir(JL_GAME_DIR, 0777);
-#ifndef JULIUS_RELEASE
+    mkdir(FH_GAME_DIR, 0777);
+#ifndef FH2_RELEASE
     // No serial console on the Tanmatsu: the log goes to the card.
-    tpk_sdlog_start(JL_GAME_DIR "/julius-log.txt", JL_GAME_DIR "/julius-log.old.txt");
+    tpk_sdlog_start(FH_GAME_DIR "/fheroes2-log.txt", FH_GAME_DIR "/fheroes2-log.old.txt");
 #endif
     esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN);
 
@@ -162,7 +161,7 @@ void app_main(void) {
     const esp_app_desc_t* app = esp_app_get_description();
     char                  elf[17];
     esp_app_get_elf_sha256(elf, sizeof(elf));
-    ESP_LOGI(TAG, "Caesar III (Julius) for Tanmatsu %s, ELF %s", app->version, elf);
+    ESP_LOGI(TAG, "fheroes2 for Tanmatsu %s, ELF %s", app->version, elf);
 
     // A crash early in start-up must not take its own report with it.
     tpk_crashlog_report();
@@ -175,17 +174,23 @@ void app_main(void) {
         return;
     }
 
-    if (!exists(JL_GAME_DIR "/c3.eng") || !exists(JL_GAME_DIR "/c3.sg2")) {
+    // FAT does not tell upper case from lower case: one name finds both.
+    if (!exists(FH_GAME_DIR "/data/heroes2.agg")) {
         fatal_message("Game data not found.\n\n"
-                      "Copy the files of an installed Caesar III\n"
-                      "(c3.eng, c3.sg2, c3.555 and the rest, with\n"
-                      "the folders wavs, smk and 555) to the folder\n" JL_FOLDER
-                      " on the SD card. The GOG and Steam\n"
-                      "versions both work.");
+                      "Copy the folders DATA, MAPS and MUSIC of an\n"
+                      "installed Heroes of Might and Magic II (the\n"
+                      "GOG Gold release works) to the folder\n" FH_FOLDER
+                      " on the SD card.");
+        return;
+    }
+    if (!exists(FH_GAME_DIR "/files/data/resurrection.h2d")) {
+        fatal_message("A file of fheroes2 is missing:\n" FH_FOLDER "/files/data/resurrection.h2d\n\n"
+                      "It comes with this app, not with the game.\n"
+                      "Install the app again from the app repository.");
         return;
     }
 
     show_screen("Loading...", "Power button: leave the game");
     tpk_sdlog_flush();
-    jl_tanmatsu_start(fatal_message);
+    fh_tanmatsu_start(fatal_message);
 }

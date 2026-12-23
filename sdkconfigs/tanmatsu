@@ -60,3 +60,7 @@ CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
 CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=n
+
+# fheroes2 uses dynamic_cast. C++ exceptions stay off: the engine is built
+# without them (components/fheroes2/port/fh_noexcept.h).
+CONFIG_COMPILER_CXX_RTTI=y

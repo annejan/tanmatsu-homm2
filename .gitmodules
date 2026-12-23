@@ -8,3 +8,10 @@
 	shallow = true
 	path = components/fheroes2/SDL
 	url = https://github.com/libsdl-org/SDL.git
+[submodule "components/fheroes2/zlib"]
+	path = components/fheroes2/zlib
+	url = https://github.com/madler/zlib.git
+[submodule "components/fheroes2/stb"]
+	path = components/fheroes2/stb
+	url = https://github.com/nothings/stb.git
+	shallow = true
