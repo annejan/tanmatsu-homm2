@@ -19,9 +19,10 @@ its own licence. All of them allow this combination.
    - libsmacker (src/thirdparty/libsmacker), copyright (C) 2012-2020 Greg
      Kennedy, under the GNU Lesser General Public License, version 2.1 or
      later.
-   The file files/data/resurrection.h2d that the app repository package
-   brings along is part of fheroes2: its art is under the Creative Commons
-   Attribution-ShareAlike 4.0 licence (fheroes2's LICENSE-ART).
+   The file files/data/resurrection.h2d, which the player copies to the
+   card, is part of fheroes2 and not of this app: its art is under the
+   Creative Commons Attribution-ShareAlike 4.0 licence (fheroes2's
+   LICENSE-ART; LICENSES/CC-BY-SA-4.0.txt).
 
 2. SDL 2.32.10 (components/fheroes2/SDL, a git submodule) is copyright (C)
    1997-2025 Sam Lantinga, under the zlib licence. The app uses its header

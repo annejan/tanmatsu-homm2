@@ -4,7 +4,13 @@
 Might and Magic II, on the [Tanmatsu](https://tanmatsu.cloud) badge
 (ESP32-P4, 800x480, no GPU).
 
-**Status: it builds and links. It has not run on a badge yet.**
+**Status (0.1.0):** it plays on the badge with picture, sound, music and
+a USB mouse: the intro film, the menus, a standard game on a map, the hero
+screen, and the way back to the launcher from the game's own Quit. The menu
+shows about 40 pictures a second. Not tested yet: a fought battle, the
+castle screen, saves, campaigns, the power button, long games on the
+largest maps. The badge has 28 MB for a game that takes more on a PC:
+see "What is different".
 
 You need your own copy of the game. The app and this repository contain no
 game data.
@@ -20,9 +26,12 @@ its installer):
 | `/sd/fheroes2/data/` | `DATA/` (`HEROES2.AGG`, and `HEROES2X.AGG` for The Price of Loyalty) | 50 MB |
 | `/sd/fheroes2/maps/` | `MAPS/` | 31 MB |
 | `/sd/fheroes2/music/` | `MUSIC/` (`homm2_01.ogg` ...), optional | 57 MB |
-| `/sd/fheroes2/files/data/resurrection.h2d` | fheroes2, `files/data/` of the same version | 0.1 MB |
+| `/sd/fheroes2/files/data/resurrection.h2d` | fheroes2: [`files/data/resurrection.h2d`](https://github.com/ihhub/fheroes2/raw/89bd46b/files/data/resurrection.h2d) of commit 89bd46b | 0.1 MB |
 
-Saves, settings and the log (`fheroes2-log.txt`) go into the same folder.
+Tested with the GOG edition "Heroes of Might and Magic 2 Gold" 1.01. Without
+the files the app says which one it misses and goes back to the launcher.
+Saves, settings and, in a debug build, the log (`fheroes2-log.txt`) go into
+the same folder.
 
 ## Keys
 
@@ -44,7 +53,7 @@ own hotkeys.
 
 ## What is different from fheroes2 on a PC
 
-- No map editor: the app has no room for it.
+- No map editor: the app has no room for it (3200 KB is the limit for an app).
 - No MIDI music: music plays from the OGG files in `music/`.
 - Pictures that were not shown for a while are read from the card again:
   the engine's picture cache has a limit here, because the badge has 28 MB.
@@ -57,8 +66,8 @@ make build DEVICE=tanmatsu
 make install DEVICE=tanmatsu   # over badgelink, with the launcher running
 ```
 
-ESP-IDF v6.0.2. The engine is an unchanged submodule; the build changes four
-of its files in copies (`components/fheroes2/CMakeLists.txt` says what and
+ESP-IDF v6.0.2. `RELEASE=1` builds without log and console. The engine is an
+unchanged submodule; the build changes seven of its files in copies (`components/fheroes2/CMakeLists.txt` says what and
 why). `NOTES.md` has the decisions and the measurements.
 
 ## Licence
