@@ -40,6 +40,17 @@
   The window needs `SDL_WINDOW_MOUSE_FOCUS` (`:1355`) and stored fullscreen flags (assert `:1444`).
 - Resolution: 800x480, one display mode; `FilterResolutions` (`:116-195`) then gives 800x480 and 640x480.
   Read, not run. Software cursor: `cursor soft rendering = on` (`settings.cpp:355`).
+- System (reader report `3-system.md`): `System::GetCaseInsensitivePath` starts with `opendir("/")`
+  (`system.cpp:454-518`) and ESP-IDF's VFS has no root folder: `--wrap=opendir` gives "/" one entry, `sd`.
+  Root: `-DFHEROES2_DATA="/sd/fheroes2"`, `APPDATA=/sd`, argv[0] `/sd/fheroes2/fheroes2`
+  (`settings.cpp:650-714`). The shim also needs `SDL_GetPrefPath` and `SDL_free`.
+  Must exist: `data/heroes2.agg`, `files/data/resurrection.h2d` (from upstream, same version), `maps/*.mp2`.
+  C++ exceptions and RTTI on (quit is a throw, `localevent.cpp:527`; 24 `dynamic_cast`).
+  `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (tanmatsu-xcom NOTES.md:198-204). Game task: 256 KB PSRAM stack, core 0.
+  Threads: two `AsyncManager` workers only; `esp_pthread_set_cfg` before they start.
+  `first time game run = off` in `fheroes2.cfg` skips the first-run dialogs; films are skipped when absent.
+- Input: the events file of tanmatsu-fallout (`fallout_port/port/sdl2_events.c`, MIT): arrows move the
+  pointer, Fn layer, USB mouse. Hotkey names come from `SDL_GetKeyName` and must be unique.
 - Plan B for video: `-DTARGET_PS_VITA` on `screen.cpp` with a fake `vita2d.h`.
 
 ## Fit check (host, 2026-12-23)
