@@ -28,6 +28,17 @@
   and `tpk_audio` (BSD-2-Clause): no GPL-3.0 sibling file, so the app stays GPL-2.0-or-later.
   Not measured: Vorbis decode cost at 44.1 kHz. Fallback: re-encode to 22050 Hz.
 
+- Video (reader report `1-video.md`): upstream `src/engine/screen.cpp` stays in the build; it has no hook for
+  a custom engine (`Display::Display()` hard-codes `RenderEngine::create()`, `screen.cpp:1457-1459`). A shim of
+  our own (not tanmatsu-keen's GPL-3.0 files) gives it an ACCELERATED driver with `SDL_PIXELFORMAT_INDEX8`
+  (`:1252`), so the engine links our 8-bit surface (`:1374`). `SDL_UpdateTexture` only marks the dirty area
+  (it passes the surface base, `:1158`); `SDL_RenderPresent` converts that area to RGB565 for `tpk_display`.
+  `SDL_SetPaletteColors` must present too: no `render()` follows a cycling palette update (`:1583-1588`).
+  The window needs `SDL_WINDOW_MOUSE_FOCUS` (`:1355`) and stored fullscreen flags (assert `:1444`).
+- Resolution: 800x480, one display mode; `FilterResolutions` (`:116-195`) then gives 800x480 and 640x480.
+  Read, not run. Software cursor: `cursor soft rendering = on` (`settings.cpp:355`).
+- Plan B for video: `-DTARGET_PS_VITA` on `screen.cpp` with a fake `vita2d.h`.
+
 ## Fit check (host, 2026-12-23)
 - Code: native x86-64 MinSizeRel, everything in: text 3,564,980, data 7,140, bss 296,368. The app limit is
   3200 K with ESP-IDF and the platform in it: needs cuts (editor is 14 k lines) or an overlay.
