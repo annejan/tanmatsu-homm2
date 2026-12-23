@@ -12,7 +12,11 @@
 ## Decisions
 - Engine: ihhub/fheroes2 89bd46b (1.1.18 + 37), an unchanged submodule at `components/fheroes2/fheroes2`.
   It is the only source for the game. GPL-2.0-or-later (header of every file); libsmacker LGPL-2.1-or-later.
-- Licence of the port: GPL-2.0-or-later, with REUSE.
+- Licence: the app as a whole is GPL-3.0-or-later, with REUSE (changed the same day from GPL-2.0-or-later).
+  fheroes2's "or later" allows it, and it lets the port take the SDL 2 half of tanmatsu-keen as it is
+  (`port/sdl2_core.c`, `sdl2_events.c`, `sdl2_video.c`, GPL-3.0-or-later, played on the badge) with the
+  unchanged SDL 2.32.10 submodule (Zlib) for surfaces, pixels, BMP and RWops. All sibling port files are
+  the human's own, so the human can also relicense them: told the human, no answer yet.
 - Scaffold: tanmatsu-julius 60906bb (committed state only; itself from tanmatsu-dethrace e25862f).
   Kit: annejan/tanmatsu-port-kit 2dd8dd4.
 - Slug `com.annejan.fheroes2`, release macro `FH2_RELEASE`, port file prefix `fh_`.
@@ -25,12 +29,11 @@
   (17 functions) on our own mixer: 32 channels, mono 22050 Hz 8-bit effects plus the SMK track formats,
   angle and distance panning. Music is the GOG OGG set through stb_vorbis; the names match the engine's
   `DOS_VERSION` scheme (`mus.cpp:120-126`). No MIDI. Mixer from tanmatsu-themehospital `thsdl_mixer.c` (MIT)
-  and `tpk_audio` (BSD-2-Clause): no GPL-3.0 sibling file, so the app stays GPL-2.0-or-later.
+  and `tpk_audio` (BSD-2-Clause).
   Not measured: Vorbis decode cost at 44.1 kHz. Fallback: re-encode to 22050 Hz.
 
 - Video (reader report `1-video.md`): upstream `src/engine/screen.cpp` stays in the build; it has no hook for
-  a custom engine (`Display::Display()` hard-codes `RenderEngine::create()`, `screen.cpp:1457-1459`). A shim of
-  our own (not tanmatsu-keen's GPL-3.0 files) gives it an ACCELERATED driver with `SDL_PIXELFORMAT_INDEX8`
+  a custom engine (`Display::Display()` hard-codes `RenderEngine::create()`, `screen.cpp:1457-1459`). tanmatsu-keen's SDL 2 files, changed to give it an ACCELERATED driver with `SDL_PIXELFORMAT_INDEX8`
   (`:1252`), so the engine links our 8-bit surface (`:1374`). `SDL_UpdateTexture` only marks the dirty area
   (it passes the surface base, `:1158`); `SDL_RenderPresent` converts that area to RGB565 for `tpk_display`.
   `SDL_SetPaletteColors` must present too: no `render()` follows a cycling palette update (`:1583-1588`).

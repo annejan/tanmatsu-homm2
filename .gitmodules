@@ -4,3 +4,5 @@
 [submodule "components/fheroes2/fheroes2"]
 	path = components/fheroes2/fheroes2
 	url = https://github.com/ihhub/fheroes2.git
+[submodule "components/fheroes2/SDL"]
+	shallow = true
