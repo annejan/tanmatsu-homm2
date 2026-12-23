@@ -6,3 +6,5 @@
 	url = https://github.com/ihhub/fheroes2.git
 [submodule "components/fheroes2/SDL"]
 	shallow = true
+	path = components/fheroes2/SDL
+	url = https://github.com/libsdl-org/SDL.git
