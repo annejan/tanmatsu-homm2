@@ -13,7 +13,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for l in LGPL-2.1-or-later BSD-2-Clause Zlib Unlicense; do
+for l in LGPL-2.1-or-later BSD-2-Clause Zlib Unlicense CC-BY-SA-4.0; do
     test -f "LICENSES/$l.txt" || { echo "LICENSES/$l.txt is missing"; exit 1; }
 done
 
@@ -21,7 +21,7 @@ done
 report=$(reuse lint --json || true)
 printf '%s' "$report" | python3 -c '
 import json, sys
-SUBMODULE_ONLY = {"LGPL-2.1-or-later", "BSD-2-Clause", "Zlib", "Unlicense"}
+SUBMODULE_ONLY = {"LGPL-2.1-or-later", "BSD-2-Clause", "Zlib", "Unlicense", "CC-BY-SA-4.0"}
 report = json.load(sys.stdin)
 problems = {k: v for k, v in report["non_compliant"].items() if v}
 unused = set(problems.pop("unused_licenses", []))

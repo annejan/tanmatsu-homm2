@@ -36,6 +36,7 @@ list(REMOVE_ITEM game_srcs ${FH_SRC}/fheroes2/game/fheroes2.cpp)
 # The files that are built from a changed copy.
 set(FH_GEN ${CMAKE_CURRENT_BINARY_DIR}/generated)
 set(patched
+    fheroes2/game/game_assets.cpp
     fheroes2/game/game_init.cpp
     fheroes2/gui/ui_keyboard.cpp
     fheroes2/gui/ui_tool.cpp
@@ -67,6 +68,7 @@ set(lib_srcs
 
 set(port_srcs
     port/fh_audio.cpp
+    port/fh_memory.cpp
     port/fh_stubs.cpp
     port/fh_tanmatsu.cpp
     port/sdl2_core.c
@@ -128,6 +130,39 @@ fh_patch(fheroes2/game/game_init.cpp
 
                 std::terminate()@SEMI@"
 )
+# A limit for the sprite cache: port/fh_assets_trim.inc has the reason.
+# "Loaded" can no longer be "the vector is not empty", because a freed ICN
+# keeps its (empty) pictures.
+fh_patch(fheroes2/game/game_assets.cpp
+    "        if ( !_icnVsSprite[id].empty() ) {
+            // The images have been loaded.
+            return@SEMI@
+        }
+"
+    "        fhLastUse[id] = ++fhUseClock@SEMI@
+        if ( fhLoaded[id] ) {
+            return@SEMI@
+        }
+        fhLoaded[id] = 1@SEMI@
+"
+    "    void loadICN( const int id )
+    {"
+    "#include \"fh_assets_trim.inc\"
+
+    void loadICN( const int id )
+    {"
+    "namespace Assets
+{
+    const fheroes2::Sprite & getImage( const int icnId, const uint32_t index )"
+    "extern \"C\" size_t fh_assets_trim( const size_t wanted )
+{
+    return fhTrim( wanted )@SEMI@
+}
+
+namespace Assets
+{
+    const fheroes2::Sprite & getImage( const int icnId, const uint32_t index )"
+)
 # A number typed into a dialog: std::stoi() throws for an empty text and for
 # a number that is too large, and the engine catches that. strtoll() tells
 # the same without throwing.
@@ -163,6 +198,8 @@ endforeach()
 # No C++ exceptions in the engine: see port/fh_noexcept.h.
 set_property(SOURCE ${fh_srcs} port/fh_stubs.cpp port/fh_tanmatsu.cpp APPEND PROPERTY COMPILE_OPTIONS
     -include ${CMAKE_CURRENT_LIST_DIR}/port/fh_noexcept.h)
+set_property(SOURCE port/fh_memory.cpp APPEND PROPERTY COMPILE_OPTIONS
+    -include ${CMAKE_CURRENT_LIST_DIR}/port/fh_noexcept.h)
 
 # Upstream's code is not ours to fix: no warnings for it. Small code first:
 # the app must stay under 50 AppFS pages (3200 KB).
@@ -171,7 +208,7 @@ set_property(SOURCE ${lib_srcs} APPEND PROPERTY COMPILE_OPTIONS -w -O2)
 # The drawing primitives are the hot code.
 set_property(SOURCE ${FH_SRC}/engine/image.cpp ${FH_SRC}/engine/image_palette.cpp
     APPEND PROPERTY COMPILE_OPTIONS -O2)
-set_property(SOURCE port/fh_audio.cpp port/fh_stubs.cpp port/fh_tanmatsu.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+set_property(SOURCE port/fh_audio.cpp port/fh_memory.cpp port/fh_stubs.cpp port/fh_tanmatsu.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 set_property(SOURCE ${port_srcs} APPEND PROPERTY COMPILE_OPTIONS -O2)
 
 # int32_t is long on this compiler and int in SDL's prototypes: the same
@@ -180,6 +217,7 @@ set_property(SOURCE ${FH_SRC}/engine/screen.cpp APPEND PROPERTY COMPILE_OPTIONS 
 
 # The game's folder on the card (system/settings.cpp, GetRootDirs()).
 set_property(SOURCE ${fh_srcs} APPEND PROPERTY COMPILE_DEFINITIONS
+    NDEBUG # as upstream's release build; readIcnFromAgg() asserts an empty vector
     FHEROES2_DATA=/sd/fheroes2
     # shared_ptr with atomic counts, not a mutex each (tanmatsu-xcom).
     _GLIBCXX_HAVE_ATOMIC_LOCK_POLICY
@@ -190,6 +228,16 @@ set_property(SOURCE ${STB}/stb_vorbis.c APPEND PROPERTY COMPILE_DEFINITIONS STB_
 # opendir("/") opens the card; exit() goes back to the launcher
 # (port/fh_tanmatsu.cpp).
 foreach(sym opendir exit)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${sym}")
+endforeach()
+
+# The changes of screen where the sprite cache gives memory back
+# (port/fh_memory.cpp).
+foreach(sym
+        _ZN4Game9StartGameEv
+        _ZN6Battle6LoaderER4ArmyS1_l
+        _ZN6Castle10OpenDialogEbbbb
+        _ZN6Heroes10OpenDialogEbbbbbbN8fheroes217SupportedLanguageE)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${sym}")
 endforeach()
 

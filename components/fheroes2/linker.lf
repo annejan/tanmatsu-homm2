@@ -15,6 +15,7 @@ entries:
     if ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
         * (fh_extram_bss)
         fh_audio (default)
+        fh_memory (default)
         fh_stubs (default)
         fh_tanmatsu (default)
         sdl2_core (default)

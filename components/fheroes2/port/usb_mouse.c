@@ -50,7 +50,7 @@ static void usb_mouse_task(void* arg) {
 void usb_mouse_start(void) {
     // The HID host logs every report.
     esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN);
-    xTaskCreatePinnedToCore(usb_mouse_task, "sp-usb", 4096, NULL, 4, NULL, 1);
+    xTaskCreatePinnedToCore(usb_mouse_task, "fh-usb", 4096, NULL, 4, NULL, 1);
 }
 
 bool usb_mouse_poll(int* dx, int* dy, int* wheel, uint8_t* buttons, uint8_t* changed) {

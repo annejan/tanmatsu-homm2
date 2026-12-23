@@ -48,7 +48,7 @@
   Root: `-DFHEROES2_DATA=/sd/fheroes2`, `APPDATA=/sd`, argv[0] `/sd/fheroes2/fheroes2`
   (`settings.cpp:650-714`). The shim also needs `SDL_GetPrefPath` and `SDL_free`.
   Must exist: `data/heroes2.agg`, `files/data/resurrection.h2d` (from upstream, same version), `maps/*.mp2`.
-  C++ exceptions and RTTI on (quit is a throw, `localevent.cpp:527`; 24 `dynamic_cast`).
+  RTTI on (24 `dynamic_cast`). C++ exceptions off: see "Code size" below.
   `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (tanmatsu-xcom NOTES.md:198-204). Game task: 256 KB PSRAM stack, core 0.
   Threads: two `AsyncManager` workers only; `esp_pthread_set_cfg` before they start.
   `first time game run = off` in `fheroes2.cfg` skips the first-run dialogs; films are skipped when absent.
@@ -56,6 +56,31 @@
   (`SDL_MOUSEMOTION` with x and y): arrows move it, left and right space are the mouse buttons, Fn + arrows
   are the arrow keys, USB mouse. Hotkey names come from `SDL_GetKeyName` and must be unique.
 - Plan B for video: `-DTARGET_PS_VITA` on `screen.cpp` with a fake `vita2d.h`.
+
+- Code size (reader report `5-size.md`, then the real build): with everything in, the app was 3,846,160 B,
+  569 KB over the 3,276,800 limit. Exception tables and unwind code were 630 KB of the engine. Now:
+  - No C++ exceptions. `port/fh_noexcept.h` goes in front of every engine file: `throw X` becomes a call of
+    `fh_thrown(text)` (error screen, or the launcher for the quit throw), `try` a plain block, `catch` a
+    block that never runs. The engine throws only to quit and for fatal data errors. Three files are built
+    from changed copies (`fh_patch()` in `components/fheroes2/CMakeLists.txt`): `std::stoi` in two dialogs
+    becomes `strtoll` (it throws on an empty text), and one `throw;`.
+  - `port/fh_tanmatsu.cpp` has upstream's `main()` sequence, without the catch blocks; `fheroes2.cpp` is out.
+  - No map editor (`src/fheroes2/editor`, 300 KB): `port/fh_stubs.cpp` sends its menu modes to the main menu.
+    The main menu still shows the Editor button. Open: hide it.
+  - `-DNDEBUG` for the engine, as upstream's release build.
+  Result: 2,777,680 B, 499 KB free. An overlay on the card is not needed.
+- Memory (reader report `4-memory.md`): 84 % of the heap is the sprite cache in `game_assets.cpp`: a whole
+  ICN is decoded at 2 bytes a pixel on first use and never freed. Host, 64-bit: map 22.0 MB, castle 23.5,
+  hero screen 26.9, battle start 31.4, battle end 36.8. A 32-bit build saves only 0.9 MB.
+  `port/fh_assets_trim.inc` goes into a changed copy of `game_assets.cpp`: at four changes of screen
+  (`port/fh_memory.cpp`, `-Wl,--wrap` of `Game::StartGame`, `Battle::Loader`, `Castle::OpenDialog`,
+  `Heroes::OpenDialog`) the oldest ICN files of 64 KB and more give their pixels back until 12 MB (battle)
+  or 6 MB (other) of PSRAM is free. A freed ICN keeps its Sprite objects, so a kept reference shows an empty
+  picture, not freed memory; `loadICN()` fills the same objects at the next `getImage()`.
+  Not freed: pictures the engine draws itself (4.6 MB on the map), ones with text, `ADVBTNS`/`ADVEBTNS`
+  (`Interface::ControlPanel` keeps references), tiles (1.8 MB).
+  Not done yet: MINIMON copies (1.5 MB), the WAV cache, a trim point inside a long battle.
+  `rgbToId` (262 KB of .bss, `image.cpp`) is in PSRAM (`linker.lf`; checked in the map).
 
 ## Fit check (host, 2026-12-23)
 - Code: native x86-64 MinSizeRel, everything in: text 3,564,980, data 7,140, bss 296,368. The app limit is
@@ -73,6 +98,15 @@
 |---|---|---|---|
 
 ## Lessons for the skill
+- An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:
+  a force-included header with `#define throw ::Thrower() =`, `#define try if (true)`,
+  `#define catch(X) if (false)`, after `#include <bits/stdc++.h>` so the library's headers are read first.
+  Saved 630 KB of 3.8 MB (fheroes2). Source: `components/fheroes2/port/fh_noexcept.h`. Badge: no (links;
+  not run yet). Belongs: scaffold/size-and-make.md.
+- `-Wl,--wrap` of a C++ function, with the right ABI and no `extern "C"` tricks: declare the real and the
+  wrapping function with `__asm__("__real_<mangled>")` and `__asm__("__wrap_<mangled>")`; a member function
+  takes `this` as its first argument. `int32_t` is `l` in riscv32 names and `i` on x86-64.
+  Source: `components/fheroes2/port/fh_memory.cpp`. Badge: no. Belongs: scaffold/patching.md.
 - On a host with sdl2-compat, whole-process heap of an SDL2 game is about 40 MB too high (SDL3, X11): count
   only allocations whose near callers are in the game binary. Source: scratchpad `tools/gm.c`, this port's
   fit check. Badge: no. Belongs: choosing.md, "Build natively first", step 4.

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CC0-1.0
 #
 # tanmatsu-homm2: the Makefile of tanmatsu-port-kit's examples/minimal,
-# by way of tanmatsu-dethrace, for the Tanmatsu only, with the badge targets from port-kit.mk.
+# by way of tanmatsu-julius and tanmatsu-dethrace, for the Tanmatsu only, with the badge targets from port-kit.mk.
 # There are no flash, flashmonitor, erase or monitor targets of its own: a
 # Tanmatsu app goes on the badge over badgelink, never over a serial port.
 
