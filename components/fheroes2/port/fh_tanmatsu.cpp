@@ -15,6 +15,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iostream>
+#include <mutex>
+#include <streambuf>
 
 #include <dirent.h>
 #include <sys/stat.h>
@@ -102,16 +105,67 @@ namespace
                "music = external\n"
                "sound volume = 6\n"
                "music volume = 6\n"
-               "v-sync = off\n",
+               "v-sync = off\n"
+               // Without this key the engine reads 0: a map that does not
+               // scroll (settings.cpp:203).
+               "scroll speed = 2\n",
                f );
         fclose( f );
         ESP_LOGI( TAG, "Wrote %s", path );
     }
 
+    // Collects a line and gives it to ESP_LOG, which the SD log follows.
+    class LogBuffer final : public std::streambuf
+    {
+    protected:
+        int_type overflow( const int_type c ) override
+        {
+            const std::scoped_lock<std::mutex> lock( _lock );
+            if ( c == '\n' || _used == sizeof( _line ) - 1 ) {
+                _line[_used] = '\0';
+                if ( _used > 0 ) {
+                    ESP_LOGI( "fheroes2", "%s", _line );
+                }
+                _used = 0;
+                if ( c == '\n' ) {
+                    return c;
+                }
+            }
+            if ( c != traits_type::eof() && c != '\r' ) {
+                _line[_used++] = static_cast<char>( c );
+            }
+            return c;
+        }
+
+    private:
+        std::mutex _lock;
+        char _line[240];
+        size_t _used{ 0 };
+    };
+
     void gameTask( void * )
     {
         ESP_LOGI( TAG, "Starting fheroes2, files in %s", FH_GAME_DIR );
         tpk_sdlog_flush();
+
+        // The engine's std::thread worker (music, engine/thread.cpp): a
+        // stack in PSRAM, on the second core. ESP-IDF keeps this setting
+        // for each task, so it is made here, in the task that starts the
+        // thread. The default is 3 KB of internal RAM.
+        esp_pthread_cfg_t cfg = esp_pthread_get_default_config();
+        cfg.stack_size = workerStackSize;
+        cfg.stack_alloc_caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+        cfg.pin_to_core = 1;
+        cfg.prio = 4;
+        cfg.inherit_cfg = true;
+        esp_pthread_set_cfg( &cfg );
+
+        // The engine's messages go to std::cerr (engine/logging.h): into
+        // the log on the card with them.
+        static LogBuffer logBuffer;
+        std::cerr.rdbuf( &logBuffer );
+        std::cout.rdbuf( &logBuffer );
+        std::clog.rdbuf( &logBuffer );
         // As main() in src/fheroes2/game/fheroes2.cpp (89bd46b), which is
         // not in this build: it catches what the engine throws, and this
         // build has no exceptions (port/fh_noexcept.h). What the engine
@@ -173,8 +227,8 @@ namespace
 #endif
 
     // The power button: the game gets a quit request and asks the player.
-    // A game that is loading or hangs does not get there: this task waits,
-    // then goes. A second press wakes it at once.
+    // A game that is loading or hangs does not get there: a second press
+    // wakes this task, which then leaves at once.
     void leaveTask( void * )
     {
         const bool pressedAgain = ulTaskNotifyTake( pdTRUE, pdMS_TO_TICKS( leaveTimeoutMs ) ) != 0;
@@ -202,15 +256,6 @@ extern "C" void fh_tanmatsu_start( fh_fatal_fn fatal )
     setenv( "APPDATA", FH_SD_MOUNT, 1 );
     writeFirstSettings();
 
-    // The engine's std::thread workers: a stack in PSRAM, on the second core.
-    esp_pthread_cfg_t cfg = esp_pthread_get_default_config();
-    cfg.stack_size = workerStackSize;
-    cfg.stack_alloc_caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
-    cfg.pin_to_core = 1;
-    cfg.prio = 4;
-    cfg.inherit_cfg = true;
-    esp_pthread_set_cfg( &cfg );
-
     usb_mouse_start();
 
     const BaseType_t res
@@ -223,7 +268,7 @@ extern "C" void fh_tanmatsu_start( fh_fatal_fn fatal )
         sdl2_tanmatsu_quit();
     }
 #ifndef FH2_RELEASE
-    xTaskCreatePinnedToCore( heartbeatTask, "fh-heartbeat", 4096, nullptr, 2, nullptr, 1 );
+    xTaskCreatePinnedToCore( heartbeatTask, "fh-heartbeat", 6144, nullptr, 2, nullptr, 1 );
     // The last minute before the quit, for port-kit/tools/profile_report.py.
     tpk_profiler_start( gameHandle, 0 );
 #endif

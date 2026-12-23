@@ -279,7 +279,8 @@ namespace
                             }
                             ringCount += n * repeat;
                         }
-                        wait = false;
+                        // A file that gives nothing must not spin this task.
+                        wait = n == 0;
                     }
                 }
                 else if ( decoder != nullptr && decoderAtEnd ) {
@@ -478,10 +479,19 @@ void Mixer::Stop( const int channelId /* = -1 */ )
 
 bool Mixer::isPlaying( const int channelId )
 {
-    if ( channelId < 0 || channelId >= maxChannels ) {
+    if ( channelId >= maxChannels ) {
         return false;
     }
     const std::scoped_lock<std::mutex> lock( mixLock );
+    if ( channelId < 0 ) {
+        // Any channel, as Mix_Playing( -1 ): battles wait for this.
+        for ( int c = 0; c < maxChannels; ++c ) {
+            if ( channels[c].active ) {
+                return true;
+            }
+        }
+        return false;
+    }
     return channels[channelId].active;
 }
 

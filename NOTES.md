@@ -86,6 +86,14 @@
   Not done yet: MINIMON copies (1.5 MB), the WAV cache, a trim point inside a long battle.
   `rgbToId` (262 KB of .bss, `image.cpp`) is in PSRAM (`linker.lf`; checked in the map).
 
+- Review before the first boot (one reader, port against engine), fixed in the same build:
+  `esp_pthread_set_cfg` is kept per task, so it must run in the game task (else the music worker gets 3 KB);
+  `SDL_SetPaletteColors` presents (the cursor is in the surface only then); `scroll speed = 2` in the first
+  cfg (a missing key reads as 0: no scrolling); the second power press goes through the leave task;
+  `Mixer::isPlaying(-1)` means any channel; `std::cerr` goes to ESP_LOG; `CONFIG_FREERTOS_HZ=1000` (the
+  engine sleeps 1 ms per event round); stall limit 120 s; `SPIRAM_MALLOC_ALWAYSINTERNAL=64`.
+  Only one `AsyncManager` worker exists in this build (music), not two.
+
 ## Fit check (host, 2026-12-23)
 - Code: native x86-64 MinSizeRel, everything in: text 3,564,980, data 7,140, bss 296,368. The app limit is
   3200 K with ESP-IDF and the platform in it: needs cuts (editor is 14 k lines) or an overlay.
@@ -111,6 +119,9 @@
   wrapping function with `__asm__("__real_<mangled>")` and `__asm__("__wrap_<mangled>")`; a member function
   takes `this` as its first argument. `int32_t` is `l` in riscv32 names and `i` on x86-64.
   Source: `components/fheroes2/port/fh_memory.cpp`. Badge: no. Belongs: scaffold/patching.md.
+- `esp_pthread_set_cfg()` is stored for the calling task only (ESP-IDF 6.0.2 `components/pthread/pthread.c:169-179`):
+  set it in the task that creates the `std::thread`, not in `app_main`. Source: `port/fh_tanmatsu.cpp`,
+  `gameTask()`. Badge: no (read). Belongs: scaffold/toolchain.md.
 - On a host with sdl2-compat, whole-process heap of an SDL2 game is about 40 MB too high (SDL3, X11): count
   only allocations whose near callers are in the game binary. Source: scratchpad `tools/gm.c`, this port's
   fit check. Badge: no. Belongs: choosing.md, "Build natively first", step 4.

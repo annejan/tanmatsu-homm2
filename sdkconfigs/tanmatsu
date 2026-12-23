@@ -54,13 +54,20 @@ CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 CONFIG_FREERTOS_USE_TRACE_FACILITY=y
 
 # fheroes2: the engine's static data goes to PSRAM (components/fheroes2/
-# linker.lf), the game task's 128 KB stack too, and only small allocations
+# linker.lf), the game task's stack too, and only small allocations
 # stay in internal RAM (scaffold.md, sdkconfig audit).
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
-CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64
 CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=n
 
 # fheroes2 uses dynamic_cast. C++ exceptions stay off: the engine is built
 # without them (components/fheroes2/port/fh_noexcept.h).
 CONFIG_COMPILER_CXX_RTTI=y
+
+# The engine sleeps 1 ms in every event round (localevent.cpp:1295): with
+# ticks of 10 ms the game would run at a fraction of its speed.
+CONFIG_FREERTOS_HZ=1000
+
+# Loading a map decodes 20 MB of pictures from the card without one frame.
+CONFIG_TPK_CRASHLOG_STALL_SECONDS=120

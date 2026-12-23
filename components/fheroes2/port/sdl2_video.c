@@ -62,6 +62,7 @@ struct SDL_Cursor {
 
 // The 8-bit surface of the engine's texture: the game's picture.
 static SDL_Surface* frame;
+static void         present(void);
 static unsigned     shown_palette_version;
 
 #define PICTURES 2
@@ -230,6 +231,11 @@ int SDL_SetPaletteColors(SDL_Palette* palette, const SDL_Color* colors, int firs
         palette->colors[first + i] = colors[i];
     }
     palette->version++;
+    // The engine does not render after a change of the cycling colours
+    // (screen.cpp:1578-1589), and its cursor is in the picture only now.
+    if (frame != NULL && palette == frame->format->palette) {
+        present();
+    }
     return 0;
 }
 

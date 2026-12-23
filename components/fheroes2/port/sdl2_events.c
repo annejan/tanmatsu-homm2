@@ -500,7 +500,9 @@ static void drain_task(void* arg)
                 if (event.args_action.type == BSP_INPUT_ACTION_TYPE_POWER_BUTTON && event.args_action.state) {
                     static int presses;
                     if (++presses > 1) {
-                        sdl2_tanmatsu_quit();
+                        // Not sdl2_tanmatsu_quit() from here: it stops this
+                        // task. The leave task has the stack for it.
+                        sdl2_tanmatsu_leave();
                     }
                 }
                 break;
@@ -540,7 +542,7 @@ static void start_drain(void)
 
 void sdl2_events_stop(void)
 {
-    if (drain_handle != NULL) {
+    if (drain_handle != NULL && drain_handle != xTaskGetCurrentTaskHandle()) {
         vTaskDelete(drain_handle);
         drain_handle = NULL;
     }
