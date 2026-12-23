@@ -52,7 +52,7 @@
   (`settings.cpp:650-714`). The shim also needs `SDL_GetPrefPath` and `SDL_free`.
   Must exist: `data/heroes2.agg`, `files/data/resurrection.h2d` (from upstream, same version), `maps/*.mp2`.
   RTTI on (24 `dynamic_cast`). C++ exceptions off: see "Code size" below.
-  `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (tanmatsu-xcom NOTES.md:198-204). Game task: 256 KB PSRAM stack, core 0.
+  No `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`: it breaks `std::filesystem` (build 4). Game task: 256 KB PSRAM stack, core 0.
   Threads: two `AsyncManager` workers only; `esp_pthread_set_cfg` before they start.
   `first time game run = off` in `fheroes2.cfg` skips the first-run dialogs; films are skipped when absent.
 - Input: the events file of tanmatsu-fallout, changed to a pointer with a place in the picture
@@ -114,6 +114,11 @@
 ## Builds
 | # | Commit | What changed | Result |
 |---|---|---|---|
+| 1 | 9d5ed7f | First install. | Back to the launcher before the first log line: `assert` in `esp_ipc_init` (the task `ipc1` could not be made). |
+| 2 | (not committed) | `SPIRAM_MALLOC_ALWAYSINTERNAL` back to 512: a wrong guess. | The same assert. |
+| 3 | (not committed) | A probe around `xTaskCreatePinnedToCore`. | After `ipc0` was made, every heap read 0 bytes free: the heap's own data was overwritten. Cause: 2896 bytes of thread-local data (`thread_local std::random_device` in `rand.cpp` is 2500), which ESP-IDF copies onto each new task's stack, also the 1 KB system tasks. |
+| 4 | (not committed) | `rand.cpp` built from a copy with a `static` random device: 384 bytes of thread-local data. | Boots: SD log, first cfg written, "fheroes2 engine, version: 1.1.18". Then `Load access fault` in `fh-game`: `directory_iterator::operator++` frees its `shared_ptr`, `pthread_mutex_destroy` on a bad mutex. Cause: `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (port-game `toolchain.md:139` says so). |
+| 5 | | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | |
 
 ## Lessons for the skill
 - An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:
@@ -128,6 +133,19 @@
 - `esp_pthread_set_cfg()` is stored for the calling task only (ESP-IDF 6.0.2 `components/pthread/pthread.c:169-179`):
   set it in the task that creates the `std::thread`, not in `app_main`. Source: `port/fh_tanmatsu.cpp`,
   `gameTask()`. Badge: no (read). Belongs: scaffold/toolchain.md.
+- All thread-local data of the app is copied onto the stack of every new task (ESP-IDF, RISC-V), also the
+  1 KB `ipc` tasks that a constructor makes before `app_main`. 2896 bytes of it (`thread_local
+  std::random_device` is 2500) overwrote the heap: `assert` in `esp_ipc_init`, no log line, back to the
+  launcher. Check `readelf -S app.elf | grep -E 'tdata|tbss'` after the first link; keep it under a few
+  hundred bytes. Source: `components/fheroes2/CMakeLists.txt`, the `engine/rand.cpp` patch. Badge: yes
+  (builds 1 to 4). Belongs: scaffold/toolchain.md, next to the `thread_local` entry; symptoms/2-boot-loop.md.
+- `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` with `std::filesystem::directory_iterator` crashes at the first
+  folder listing: `Load access fault` in `xQueueSemaphoreTake` from `pthread_mutex_destroy` from
+  `_Sp_counted_ptr_inplace<std::filesystem::_Dir>`. toolchain.md:139 predicted it from the headers; now seen.
+  Badge: yes (build 4). Belongs: scaffold/toolchain.md:139 ("on the badge").
+- To read an app's first console lines: start a read loop on the P4's tty before `app_start`; the tty goes
+  away and comes back at the start, and `console_read` after the start misses the boot. Source: this port,
+  builds 1 to 4. Badge: yes. Belongs: tanmatsu skill, references/serial.md.
 - On a host with sdl2-compat, whole-process heap of an SDL2 game is about 40 MB too high (SDL3, X11): count
   only allocations whose near callers are in the game binary. Source: scratchpad `tools/gm.c`, this port's
   fit check. Badge: no. Belongs: choosing.md, "Build natively first", step 4.

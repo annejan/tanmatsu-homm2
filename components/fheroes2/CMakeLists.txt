@@ -36,6 +36,7 @@ list(REMOVE_ITEM game_srcs ${FH_SRC}/fheroes2/game/fheroes2.cpp)
 # The files that are built from a changed copy.
 set(FH_GEN ${CMAKE_CURRENT_BINARY_DIR}/generated)
 set(patched
+    engine/rand.cpp
     fheroes2/game/game_assets.cpp
     fheroes2/game/game_init.cpp
     fheroes2/gui/ui_keyboard.cpp
@@ -47,6 +48,7 @@ foreach(rel ${patched})
         message(FATAL_ERROR "${rel} is gone upstream")
     endif()
     list(REMOVE_ITEM game_srcs ${FH_SRC}/${rel})
+    list(REMOVE_ITEM engine_srcs ${FH_SRC}/${rel})
     list(APPEND patched_srcs ${FH_GEN}/${rel})
 endforeach()
 set(fh_srcs ${engine_srcs} ${game_srcs} ${patched_srcs})
@@ -120,6 +122,14 @@ function(fh_patch rel)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${FH_SRC}/${rel})
 endfunction()
 
+# ESP-IDF puts a copy of all thread-local data on the stack of every task,
+# the system's own tasks of 1 KB too. std::random_device is 2500 bytes of
+# it: the first task that the system made wrote over the heap. One device
+# for all threads is enough; each thread keeps its own generator.
+fh_patch(engine/rand.cpp
+    "    thread_local std::random_device rd@SEMI@"
+    "    static std::random_device rd@SEMI@"
+)
 # Missing data: the catch block that showed upstream's picture never runs
 # (port/fh_noexcept.h), so its "throw@SEMI@" has nothing to throw again.
 fh_patch(fheroes2/game/game_init.cpp
@@ -219,8 +229,11 @@ set_property(SOURCE ${FH_SRC}/engine/screen.cpp APPEND PROPERTY COMPILE_OPTIONS 
 set_property(SOURCE ${fh_srcs} APPEND PROPERTY COMPILE_DEFINITIONS
     NDEBUG # as upstream's release build; readIcnFromAgg() asserts an empty vector
     FHEROES2_DATA=/sd/fheroes2
-    # shared_ptr with atomic counts, not a mutex each (tanmatsu-xcom).
-    _GLIBCXX_HAVE_ATOMIC_LOCK_POLICY
+    # Not _GLIBCXX_HAVE_ATOMIC_LOCK_POLICY (tanmatsu-xcom has it): libstdc++
+    # itself is built without, and std::filesystem's directory_iterator
+    # holds a shared_ptr that libstdc++ makes. With the define the engine's
+    # inlined half changed the wrong word: a crash at the first folder
+    # listing (build 4). The engine has few shared_ptr objects.
 )
 # Only the decoder that reads a file: no push API.
 set_property(SOURCE ${STB}/stb_vorbis.c APPEND PROPERTY COMPILE_DEFINITIONS STB_VORBIS_NO_PUSHDATA_API)
