@@ -16,6 +16,8 @@
 - 2026-12-23, build 5: "all looks good, the bars on side of intro are white, then they turn sand, mud ..
   brown textured .. the white is a bit much .. other than that .. perfect".
 
+- 2026-12-23, build 6: "playing sounds and looks great".
+
 ## Questions for the human (open)
 - Build 5: was the end of the game 22 s after the game start a quit by hand? A battle, the power button?
 
@@ -126,7 +128,7 @@
 | 3 | (not committed) | A probe around `xTaskCreatePinnedToCore`. | After `ipc0` was made, every heap read 0 bytes free: the heap's own data was overwritten. Cause: 2896 bytes of thread-local data (`thread_local std::random_device` in `rand.cpp` is 2500), which ESP-IDF copies onto each new task's stack, also the 1 KB system tasks. |
 | 4 | (not committed) | `rand.cpp` built from a copy with a `static` random device: 384 bytes of thread-local data. | Boots: SD log, first cfg written, "fheroes2 engine, version: 1.1.18". Then `Load access fault` in `fh-game`: `directory_iterator::operator++` frees its `shared_ptr`, `pthread_mutex_destroy` on a bad mutex. Cause: `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (port-game `toolchain.md:139` says so). |
 | 5 | c14a095 | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | Runs. First picture after 4.2 s with 28.2 MB PSRAM free. Intro film 15 pictures/s; menu 40 presents/s, 4.6 ms conversion each (30 % of the picture), 8 ms at 57 %. Music decode 240-400 ms a second. Menu: 16.5 MB free. "game start" had 14.3 MB free, so nothing was trimmed; map loaded: 4.1-4.5 MB free. Internal RAM 36.7 K free, stable. USB mouse works. The game loop returned 22 s after the game start ("The game ended"), cause not known yet: ask the human. The first start of this build left a crash record (assert on core 1 in IDLE1) that the console capture missed; the second start ran. |
-| 6 | | The game start frees every freeable ICN, whatever is free. Speaker volume 100 at start (was 60: the human heard nothing in build 5; the BSP's scale is decibels and the kit's default is 100). | The bars beside a film are the darkest colour of each palette (they were white in the intro: upstream's search for the darkest colour always gives colour 0). | 637b23f. Runs. Game start: sprites gave back 6554 K, 23.0 MB free; map loaded: 13.2 MB free (build 5: 4.4). The microphone hears 8 to 16 dB more than the silent room. The human's report: open. |
+| 6 | | The game start frees every freeable ICN, whatever is free. Speaker volume 100 at start (was 60: the human heard nothing in build 5; the BSP's scale is decibels and the kit's default is 100). | The bars beside a film are the darkest colour of each palette (they were white in the intro: upstream's search for the darkest colour always gives colour 0). | 637b23f. Runs. Game start: sprites gave back 6554 K, 23.0 MB free; map loaded: 13.2 MB free (build 5: 4.4). The microphone hears 8 to 16 dB more than the silent room. The human: "playing sounds and looks great". |
 
 ## Lessons for the skill
 - An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:
