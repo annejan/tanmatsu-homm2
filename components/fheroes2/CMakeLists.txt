@@ -39,6 +39,7 @@ set(patched
     engine/rand.cpp
     fheroes2/game/game_assets.cpp
     fheroes2/game/game_init.cpp
+    fheroes2/game/game_video.cpp
     fheroes2/gui/ui_keyboard.cpp
     fheroes2/gui/ui_tool.cpp
 )
@@ -129,6 +130,39 @@ endfunction()
 fh_patch(engine/rand.cpp
     "    thread_local std::random_device rd@SEMI@"
     "    static std::random_device rd@SEMI@"
+)
+# The bars beside a film (640x480 in 800x480). The film player fills the
+# display with the darkest colour of the film's first palette, but its
+# comparison is the wrong way round and it always takes colour 0: white in
+# the intro. A PC redraws only the film's rectangle, so nobody sees it;
+# port/sdl2_video.c draws the whole picture again when the palette changes.
+# Also: fill the bars again for each new palette, before it is shown.
+fh_patch(fheroes2/game/game_video.cpp
+    "                        if ( bestColorValue < value ) {"
+    "                        if ( value < bestColorValue ) {"
+    "                        if ( prevPalette != currPalette ) {
+                            screenRestorer.changePalette( currPalette.data() )@SEMI@"
+    "                        if ( prevPalette != currPalette ) {
+                            if ( currPalette.size() == fheroes2::paletteSize * 3 ) {
+                                int fhBest = 255 * 255 * 3 + 1@SEMI@
+                                uint8_t fhDarkest = 0@SEMI@
+                                for ( size_t i = 0@SEMI@ i < 256@SEMI@ ++i ) {
+                                    const int r = currPalette[i * 3]@SEMI@
+                                    const int g = currPalette[i * 3 + 1]@SEMI@
+                                    const int b = currPalette[i * 3 + 2]@SEMI@
+                                    if ( r * r + g * g + b * b < fhBest ) {
+                                        fhBest = r * r + g * g + b * b@SEMI@
+                                        fhDarkest = static_cast<uint8_t>( i )@SEMI@
+                                    }
+                                }
+                                const int32_t fhRight = videoRoi.x + videoRoi.width@SEMI@
+                                const int32_t fhBottom = videoRoi.y + videoRoi.height@SEMI@
+                                fheroes2::Fill( display, 0, 0, display.width(), videoRoi.y, fhDarkest )@SEMI@
+                                fheroes2::Fill( display, 0, fhBottom, display.width(), display.height() - fhBottom, fhDarkest )@SEMI@
+                                fheroes2::Fill( display, 0, videoRoi.y, videoRoi.x, videoRoi.height, fhDarkest )@SEMI@
+                                fheroes2::Fill( display, fhRight, videoRoi.y, display.width() - fhRight, videoRoi.height, fhDarkest )@SEMI@
+                            }
+                            screenRestorer.changePalette( currPalette.data() )@SEMI@"
 )
 # Missing data: the catch block that showed upstream's picture never runs
 # (port/fh_noexcept.h), so its "throw@SEMI@" has nothing to throw again.
