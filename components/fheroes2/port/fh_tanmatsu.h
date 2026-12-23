@@ -18,7 +18,7 @@ extern "C" {
 #define FH_GAME_DIR FH_SD_MOUNT FH_FOLDER
 
 /// The speaker volume at start, 0 to 100.
-#define FH_START_VOLUME 60
+#define FH_START_VOLUME 100
 
 /// Shows a message, waits for a key and goes back to the launcher.
 typedef void (*fh_fatal_fn)(const char* message);

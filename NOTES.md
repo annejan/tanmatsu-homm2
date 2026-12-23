@@ -8,9 +8,14 @@
 - 2026-12-23: "card is in SD": the card was in this PC's reader. `/fheroes2` copied onto it (210 files,
   175 MB, checksums verified), unmounted; the human put it back in the badge (seen with `fs_list`).
 
+- 2026-12-23, build 5: "I was playing game :-)" and "didn't hear any audi[o]". Before that, after four
+  installs that crashed at start: "perhaps you should throw less shit at the tanmatsu and look at the
+  previous ports and why they did start"; then "you did go further than earlier builds".
+- 2026-12-23: "you can take off the C64" "and the N&N": both deleted from AppFS.
+
 ## Questions for the human (open)
-- Which two apps may go from AppFS? 6 pages of 64K free, the app needs 43. Asked 2026-12-23; suggested
-  `nl.ranzbak.c64` (19) and `com.annejan.nurdandnew2026` (18). No answer yet. Do not delete without one.
+- Build 5 playtest: picture, cursor, scrolling, hero and castle screens, a battle, the power button: not
+  answered yet. Why did the game end 22 s after the game start (quit by hand)?
 
 ## Decisions
 - Engine: ihhub/fheroes2 89bd46b (1.1.18 + 37), an unchanged submodule at `components/fheroes2/fheroes2`.
@@ -119,7 +124,7 @@
 | 3 | (not committed) | A probe around `xTaskCreatePinnedToCore`. | After `ipc0` was made, every heap read 0 bytes free: the heap's own data was overwritten. Cause: 2896 bytes of thread-local data (`thread_local std::random_device` in `rand.cpp` is 2500), which ESP-IDF copies onto each new task's stack, also the 1 KB system tasks. |
 | 4 | (not committed) | `rand.cpp` built from a copy with a `static` random device: 384 bytes of thread-local data. | Boots: SD log, first cfg written, "fheroes2 engine, version: 1.1.18". Then `Load access fault` in `fh-game`: `directory_iterator::operator++` frees its `shared_ptr`, `pthread_mutex_destroy` on a bad mutex. Cause: `-D_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY` (port-game `toolchain.md:139` says so). |
 | 5 | c14a095 | Without `_GLIBCXX_HAVE_ATOMIC_LOCK_POLICY`. | Runs. First picture after 4.2 s with 28.2 MB PSRAM free. Intro film 15 pictures/s; menu 40 presents/s, 4.6 ms conversion each (30 % of the picture), 8 ms at 57 %. Music decode 240-400 ms a second. Menu: 16.5 MB free. "game start" had 14.3 MB free, so nothing was trimmed; map loaded: 4.1-4.5 MB free. Internal RAM 36.7 K free, stable. USB mouse works. The game loop returned 22 s after the game start ("The game ended"), cause not known yet: ask the human. The first start of this build left a crash record (assert on core 1 in IDLE1) that the console capture missed; the second start ran. |
-| 6 | | The game start frees every freeable ICN, whatever is free. | |
+| 6 | | The game start frees every freeable ICN, whatever is free. Speaker volume 100 at start (was 60: the human heard nothing in build 5; the BSP's scale is decibels and the kit's default is 100). | Built, not installed: the Caesar III session got the badge for a playtest. |
 
 ## Lessons for the skill
 - An engine that throws only to quit and for fatal errors builds without C++ exceptions from outside:
